@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>未来来信 · 写给曾经那个笨拙却勇敢的自己</title>
+<style>
+/* ================================================================
+   CSS Reset & Variables
+   ================================================================ */
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; width:100%; overflow:hidden; font-family:var(--font-sans); background:var(--bg); color:var(--ink); }
+
+:root {
+  --bg:        #fdf8f3;
+  --bg2:       #f5ede2;
+  --bg3:       #efe0d0;
+  --card:      #fffdf9;
+  --card-shadow: rgba(180,140,100,0.10);
+  --primary:   #e8956d;
+  --primary2:  #b5835a;
+  --primary-lt: #f5d5c4;
+  --mint:      #7ec8a4;
+  --mint2:     #5aab85;
+  --blush:     #f2b8c6;
+  --sky:       #a8d4f5;
+  --lavender:  #c4a0f5;
+  --gold:      #e8c56d;
+  --gold2:     #c49b3a;
+  --ink:       #5a3e28;
+  --ink2:      #9a7a60;
+  --ink3:      #c4a882;
+  --danger:    #e07b7b;
+  --radius:    20px;
+  --radius-sm: 12px;
+  --font-serif: 'Noto Serif SC','Source Han Serif CN','SimSun',serif;
+  --font-sans: 'PingFang SC','Microsoft YaHei','Hiragino Sans GB',sans-serif;
+}
+
+/* ===== Page System ===== */
+.page {
+  position: fixed; inset:0;
+  display: flex; flex-direction: column; align-items: center;
+  padding: env(safe-area-inset-top) 20px env(safe-area-inset-bottom) 20px;
+  overflow-y: auto; overflow-x: hidden;
+  background: var(--bg);
+  opacity: 0; transform: translateX(30px);
+  pointer-events: none; z-index: 1;
+  transition: opacity 0.40s ease, transform 0.40s ease;
+}
+.page.visible {
+  opacity: 1; transform: translateX(0);
+  pointer-events: auto; z-index: 10;
+}
+.page.slide-out {
+  opacity: 0; transform: translateX(-30px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+/* ===== Background Canvas ===== */
+#bg-canvas { position:fixed; inset:0; z-index:0; pointer-events:none; }
+
+/* ===== Shared Components ===== */
+.btn {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  padding:14px 32px; border:none; border-radius:50px;
+  font-size:16px; font-weight:600; cursor:pointer;
+  font-family:var(--font-sans); letter-spacing:0.5px;
+  transition: all 0.25s;
+}
+.btn:active { transform:scale(0.97); }
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary), var(--primary2));
+  color:#fff; box-shadow:0 4px 20px rgba(232,149,109,0.35);
+}
+.btn-primary:hover { box-shadow:0 6px 28px rgba(232,149,109,0.45); }
+.btn-outline { background:transparent; border:2px solid var(--primary); color:var(--primary); }
+.btn-mint { background:linear-gradient(135deg,var(--mint),var(--mint2)); color:#fff; }
+.btn-text { background:transparent; color:var(--ink2); padding:8px 16px; font-weight:500; }
+.btn-sm { padding:8px 20px; font-size:14px; }
+.btn-lg { padding:18px 40px; font-size:18px; }
+
+.tag {
+  display:inline-flex; align-items:center; gap:6px; padding:8px 16px;
+  border-radius:50px; font-size:14px; font-weight:500; cursor:pointer;
+  transition:all 0.25s; border:1.5px solid var(--bg3); background:var(--card); color:var(--ink2);
+}
+.tag:hover { border-color:var(--primary); color:var(--primary); }
+.tag.selected { background:var(--primary-lt); border-color:var(--primary); color:var(--primary2); font-weight:600; }
+.tag .tag-del { width:18px; height:18px; border-radius:50%; background:var(--bg3); display:flex; align-items:center; justify-content:center; font-size:12px; cursor:pointer; transition:all 0.2s; }
+.tag .tag-del:hover { background:var(--danger); color:#fff; }
+
+.card { background:var(--card); border-radius:var(--radius); padding:24px; box-shadow:0 2px 16px var(--card-shadow); transition:all 0.3s; }
+.section-title { font-family:var(--font-serif); font-size:24px; color:var(--ink); text-align:center; margin-bottom:8px; }
+.section-subtitle { font-size:14px; color:var(--ink2); text-align:center; margin-bottom:24px; line-height:1.6; }
+
+input, textarea { font-family: var(--font-sans); }
+
+/* ===== Loading Overlay ===== */
+#loading-overlay {
+  position:fixed; inset:0; z-index:9999;
+  background:rgba(253,248,243,0.95);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  opacity:0; pointer-events:none; transition:opacity 0.3s;
+}
+#loading-overlay.show { opacity:1; pointer-events:auto; }
+.loading-spinner { width:48px; height:48px; border:3px solid var(--bg3); border-top-color:var(--primary); border-radius:50%; animation:spin 0.8s linear infinite; }
+.loading-text { margin-top:16px; color:var(--ink2); font-size:14px; }
+
+/* ===== Page 0: Home ===== */
+#page-home {
+  justify-content:center;
+  background: linear-gradient(180deg, #fffcf8 0%, var(--bg) 40%, var(--bg2) 100%);
+}
+.logo-wrap { position:relative; margin-bottom:28px; }
+.logo-svg { width:220px; height:220px; filter:drop-shadow(0 8px 32px rgba(180,140,100,0.18)); transition:transform 0.5s ease; }
+.logo-svg:hover { transform:scale(1.03); }
+.logo-title { font-family:var(--font-serif); font-size:36px; color:var(--ink); text-align:center; margin-top:-16px; letter-spacing:5px; font-weight:700; }
+.logo-sub { font-size:13px; color:var(--ink2); text-align:center; margin-top:6px; letter-spacing:2px; }
+.home-actions { display:flex; flex-direction:column; align-items:center; gap:14px; margin-top:40px; }
+.home-api-link { font-size:13px; color:var(--ink3); cursor:pointer; transition:color 0.25s; display:flex; align-items:center; gap:6px; }
+
+/* Expand overlay */
+#expand-overlay {
+  position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center;
+  pointer-events:none; opacity:0; transition:opacity 0.3s;
+}
+#expand-overlay.active { opacity:1; pointer-events:auto; }
+#expand-overlay .flash {
+  position:absolute; inset:0;
+  background: radial-gradient(circle at center, rgba(255,255,255,0.85) 0%, rgba(253,248,243,0.5) 60%, transparent 100%);
+  animation: flashPulse 0.7s ease-out forwards;
+}
+
+/* ===== Page 1: Profile ===== */
+#page-profile {
+  justify-content:center;
+  background: linear-gradient(180deg, var(--bg) 0%, #fffcf8 50%, var(--bg) 100%);
+}
+.profile-card { width:100%; max-width:420px; display:flex; flex-direction:column; gap:28px; }
+.input-group { display:flex; flex-direction:column; gap:8px; }
+.input-group label { font-size:14px; font-weight:600; color:var(--ink2); }
+.input-group input {
+  width:100%; padding:14px 18px; border:1.5px solid var(--bg3); border-radius:var(--radius-sm);
+  font-size:16px; background:var(--card); color:var(--ink); outline:none; transition:border-color 0.25s;
+}
+.input-group input:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(232,149,109,0.10); }
+.gender-options { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.gender-opt {
+  padding:18px 10px; border:2px solid var(--bg3); border-radius:var(--radius);
+  text-align:center; cursor:pointer; transition:all 0.25s; background:var(--card);
+}
+.gender-opt:hover { border-color:var(--primary2); }
+.gender-opt.selected { border-color:var(--primary); background:var(--primary-lt); }
+.gender-opt .ge { font-size:28px; display:block; margin-bottom:6px; }
+.gender-opt .gl { font-size:14px; font-weight:600; color:var(--ink); }
+.gender-opt .gp { font-size:12px; color:var(--ink2); margin-top:3px; }
+
+/* ===== Page 2: Stages ===== */
+#page-stages { padding-top:56px; }
+.stages-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; width:100%; max-width:500px; margin-top:16px; }
+.stage-card {
+  background:var(--card); border-radius:var(--radius); padding:22px 18px;
+  text-align:center; cursor:pointer; position:relative; overflow:hidden;
+  box-shadow:0 2px 12px var(--card-shadow); border:2px solid transparent;
+  transition:all 0.3s;
+}
+.stage-card:hover { border-color:var(--primary); transform:translateY(-3px); box-shadow:0 8px 28px rgba(180,140,100,0.18); }
+.stage-card.done { border-color:var(--mint); opacity:0.75; }
+.stage-card.done::after { content:'✅'; position:absolute; top:8px; right:10px; font-size:16px; }
+.sc { font-size:36px; display:block; margin-bottom:6px; }
+.sn { font-size:17px; font-weight:700; color:var(--ink); }
+.sa { font-size:12px; color:var(--ink3); }
+.sdl { font-size:12px; color:var(--mint2); margin-top:4px; font-weight:500; }
+.progress-wrap { width:100%; max-width:500px; margin-top:20px; background:var(--bg3); border-radius:50px; height:7px; overflow:hidden; }
+.progress-fill { height:100%; background:linear-gradient(90deg,var(--mint),var(--mint2)); border-radius:50px; transition:width 0.5s; }
+
+/* ===== Page 3: Theme Selection (REDESIGNED) ===== */
+#page-theme { padding-top:36px; }
+.theme-container { width:100%; max-width:560px; display:flex; flex-direction:column; gap:18px; }
+.th-header { text-align:center; margin-bottom:4px; }
+.th-icon { font-size:42px; display:block; margin-bottom:6px; }
+.th-title { font-family:var(--font-serif); font-size:24px; color:var(--ink); letter-spacing:1px; }
+.th-steps { display:flex; align-items:center; justify-content:center; gap:6px; font-size:13px; color:var(--ink2); margin-bottom:4px; }
+.th-steps .step-dot { width:8px; height:8px; border-radius:50%; background:var(--bg3); }
+.th-steps .step-dot.active { background:var(--primary); }
+.th-steps .step-dot.done { background:var(--mint); }
+.th-current-theme { font-size:15px; font-weight:600; color:var(--primary2); text-align:center; }
+
+.theme-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+.tchip {
+  padding:12px 10px; border-radius:var(--radius-sm); cursor:pointer; text-align:center;
+  font-size:14px; font-weight:500; transition:all 0.25s; position:relative;
+  border:1.5px solid var(--bg3); background:var(--card); color:var(--ink2);
+}
+.tchip:hover { border-color:var(--primary); color:var(--primary); }
+.tchip.selected { background:var(--primary-lt); border-color:var(--primary); color:var(--primary2); font-weight:600; }
+.tchip.queued { border-color:var(--mint); background:rgba(126,200,164,0.08); color:var(--mint2); }
+.tchip.queued::after { content:attr(data-idx); position:absolute; top:4px; right:8px; font-size:11px; font-weight:700; color:var(--mint2); }
+.kw-section { display:flex; flex-direction:column; gap:10px; }
+.kw-label { font-size:14px; font-weight:600; color:var(--ink2); }
+.kw-input-row { display:flex; gap:8px; }
+.kw-input-row input { flex:1; padding:12px 16px; border:1.5px solid var(--bg3); border-radius:var(--radius-sm); font-size:14px; background:var(--card); color:var(--ink); outline:none; }
+.kw-input-row input:focus { border-color:var(--primary); }
+.kw-tags { display:flex; flex-wrap:wrap; gap:8px; min-height:28px; }
+.quick-kw { display:flex; flex-wrap:wrap; gap:6px; }
+.quick-kw .tag { font-size:13px; padding:6px 12px; }
+.theme-acts { display:flex; gap:10px; justify-content:center; margin-top:4px; flex-wrap:wrap; }
+
+/* Theme queue summary */
+.theme-queue-summary { display:flex; flex-direction:column; gap:8px; margin-top:6px; }
+.tqs-item { display:flex; align-items:center; gap:10px; padding:10px 14px; background:var(--card); border-radius:var(--radius-sm); box-shadow:0 2px 8px var(--card-shadow); }
+.tqs-num { width:26px; height:26px; border-radius:50%; background:var(--mint); color:#fff; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; flex-shrink:0; }
+.tqs-name { font-weight:600; color:var(--ink); font-size:14px; flex:1; }
+.tqs-kws { font-size:12px; color:var(--ink2); }
+.tqs-remove { cursor:pointer; font-size:14px; color:var(--ink3); padding:4px; transition:color 0.2s; }
+.tqs-remove:hover { color:var(--danger); }
+
+/* ===== Page 4: Theme Transition ===== */
+#page-theme-transition {
+  justify-content:center;
+  background: linear-gradient(180deg, var(--bg) 0%, #fffcf8 50%, var(--bg) 100%);
+}
+
+/* ===== Page 5: Story ===== */
+#page-story {
+  padding-top:28px;
+  background: linear-gradient(180deg, var(--bg2) 0%, var(--bg) 30%, var(--bg) 100%);
+}
+.story-wrap { width:100%; max-width:600px; display:flex; flex-direction:column; gap:18px; }
+.story-theme-badge {
+  display:inline-flex; align-items:center; gap:6px; align-self:center;
+  padding:6px 16px; border-radius:50px; background:var(--primary-lt);
+  font-size:13px; font-weight:600; color:var(--primary2);
+}
+.story-prog { display:flex; align-items:center; justify-content:center; gap:8px; }
+.sdot { width:10px; height:10px; border-radius:50%; background:var(--bg3); transition:all 0.4s; }
+.sdot.done { background:var(--mint); }
+.sdot.now { background:var(--primary); transform:scale(1.35); box-shadow:0 0 0 4px rgba(232,149,109,0.2); }
+.scene-card { background:var(--card); border-radius:var(--radius); padding:26px 22px; box-shadow:0 4px 24px var(--card-shadow); }
+.scene-label { font-size:12px; color:var(--ink3); text-transform:uppercase; letter-spacing:2px; margin-bottom:10px; font-weight:500; }
+.scene-text { font-size:15px; line-height:2; color:var(--ink); white-space:pre-wrap; font-family:var(--font-serif); }
+.choices { display:flex; flex-direction:column; gap:10px; }
+.ch-btn {
+  width:100%; padding:15px 18px; border:1.5px solid var(--bg3); border-radius:var(--radius-sm);
+  background:var(--card); cursor:pointer; text-align:left; font-size:15px; color:var(--ink);
+  transition:all 0.25s; font-family:var(--font-sans); line-height:1.5;
+}
+.ch-btn:hover { border-color:var(--primary); background:var(--primary-lt); transform:translateX(3px); }
+.ch-icon { display:inline-block; margin-right:7px; font-size:17px; }
+
+/* ===== Page 6: Letter (reused for theme / stage / final) ===== */
+#page-letter, #page-final {
+  padding-top:36px;
+  background: linear-gradient(180deg, var(--bg) 0%, #fffcf8 30%, var(--bg) 100%);
+}
+.ltr-envelope {
+  position:relative; width:220px; height:160px; margin:16px auto 0;
+  cursor:pointer; perspective:800px;
+}
+.env-flap {
+  position:absolute; top:0; left:0; width:100%; height:48%;
+  background: linear-gradient(180deg,#f5ede2,#efe0d0);
+  border-radius:var(--radius) var(--radius) 0 0;
+  transform-origin:top center;
+  transition: transform 0.7s cubic-bezier(0.34,1.56,0.64,1);
+  z-index:3; border-bottom:2px dashed var(--ink3);
+}
+.env-body {
+  position:absolute; bottom:0; left:0; width:100%; height:56%;
+  background: linear-gradient(180deg,#efe0d0,#e8d5c0);
+  border-radius:0 0 var(--radius) var(--radius); z-index:1;
+}
+.env-seal {
+  position:absolute; top:44%; left:50%; transform:translate(-50%,-50%);
+  width:40px; height:40px; border-radius:50%;
+  background: linear-gradient(135deg, var(--primary), var(--primary2));
+  z-index:4; display:flex; align-items:center; justify-content:center;
+  color:#fff; font-size:18px; box-shadow:0 4px 16px rgba(232,149,109,0.3);
+  transition: transform 0.7s, opacity 0.5s;
+}
+.ltr-envelope.open .env-flap { transform:rotateX(180deg); }
+.ltr-envelope.open .env-seal { transform:translate(-50%,-50%) scale(0); opacity:0; }
+.ltr-hint {
+  position:absolute; bottom:-32px; left:50%; transform:translateX(-50%);
+  font-size:12px; color:var(--ink3); white-space:nowrap;
+  animation: bounce 2s infinite;
+}
+.ltr-content {
+  width:100%; max-width:540px; margin:14px auto 30px;
+  opacity:0; transform:translateY(24px);
+  transition: all 0.7s cubic-bezier(0.34,1.56,0.64,1);
+}
+.ltr-content.show { opacity:1; transform:translateY(0); }
+.ltr-paper {
+  background:var(--card); border-radius:var(--radius); padding:32px 24px;
+  box-shadow:0 4px 28px var(--card-shadow); position:relative;
+  background-image: repeating-linear-gradient(transparent,transparent 26px,rgba(180,140,100,0.05) 27px);
+  font-family:var(--font-serif);
+}
+.ltr-dear { font-size:19px; color:var(--ink); margin-bottom:18px; }
+.ltr-body { font-size:15px; line-height:1.95; color:var(--ink); margin-bottom:18px; white-space:pre-wrap; }
+.ltr-sig { text-align:right; font-size:15px; color:var(--ink); margin-top:10px; }
+.ltr-ps { font-size:13px; color:var(--ink2); margin-top:14px; font-style:italic; }
+.ltr-stamp { position:absolute; bottom:14px; left:14px; font-size:22px; opacity:0.35; }
+.ltr-nav { display:flex; flex-direction:column; gap:10px; justify-content:center; align-items:center; padding-bottom:36px; }
+.ltr-nav-row { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+
+/* Theme letter quick view (inside letter page for multiple themes) */
+.theme-letters-list { width:100%; max-width:540px; margin:10px auto 0; display:flex; flex-direction:column; gap:8px; }
+.tl-item { display:flex; align-items:center; gap:10px; padding:12px 16px; background:var(--card); border-radius:var(--radius-sm); cursor:pointer; box-shadow:0 2px 8px var(--card-shadow); transition:all 0.25s; }
+.tl-item:hover { border-color:var(--primary); transform:translateX(4px); }
+.tl-item .tl-status { font-size:18px; }
+.tl-item .tl-theme { font-weight:600; color:var(--ink); font-size:14px; }
+.tl-item .tl-preview { font-size:13px; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:200px; }
+
+/* ===== Page 6: Final ===== */
+.fin-banner { text-align:center; margin-bottom:20px; }
+.fin-stars { font-size:26px; margin-bottom:10px; animation:floatStar 3s ease-in-out infinite; }
+.fin-title { font-family:var(--font-serif); font-size:26px; color:var(--ink); letter-spacing:2px; }
+.growth-wrap { width:100%; max-width:540px; margin:14px auto 20px; display:flex; flex-direction:column; gap:10px; }
+.gi { display:flex; align-items:center; gap:10px; padding:11px 14px; background:var(--card); border-radius:var(--radius-sm); box-shadow:0 2px 8px var(--card-shadow); }
+.gi-ic { font-size:22px; }
+.gi-stg { font-size:14px; font-weight:600; color:var(--ink); }
+.gi-thm { font-size:13px; color:var(--ink2); }
+
+/* ===== Page 7: Settings ===== */
+#page-settings { padding-top:56px; }
+.set-card { width:100%; max-width:440px; margin:0 auto; }
+.set-card h3 { font-family:var(--font-serif); font-size:22px; margin-bottom:18px; text-align:center; }
+.api-st { display:flex; align-items:center; gap:8px; padding:7px 14px; border-radius:50px; font-size:13px; margin-bottom:14px; font-weight:500; }
+.api-st.ok { background:#e8f5e9; color:#2e7d32; }
+.api-st.no { background:#fbe9e7; color:#c62828; }
+.set-inp { margin-bottom:14px; }
+.set-inp label { display:block; font-size:13px; font-weight:600; color:var(--ink2); margin-bottom:6px; }
+.set-inp input {
+  width:100%; padding:12px 14px; border:1.5px solid var(--bg3); border-radius:var(--radius-sm);
+  font-size:15px; background:var(--card); color:var(--ink); outline:none;
+}
+.set-inp input:focus { border-color:var(--primary); }
+
+/* ===== Animations ===== */
+@keyframes spin { to { transform:rotate(360deg); } }
+@keyframes flashPulse { 0%{opacity:0;transform:scale(0.5);} 50%{opacity:1;transform:scale(1.2);} 100%{opacity:0;transform:scale(2);} }
+@keyframes bounce { 0%,100%{transform:translateX(-50%) translateY(0);} 50%{transform:translateX(-50%) translateY(-6px);} }
+@keyframes floatStar { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-8px);} }
+@keyframes fadeInUp { from {opacity:0;transform:translateY(20px);} to {opacity:1;transform:translateY(0);} }
+.fade-in-up { animation: fadeInUp 0.5s ease forwards; }
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<!-- Loading -->
+<div id="loading-overlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-text" id="loading-text">正在生成...</div>
+</div>
+
+<!-- ===== Page 0: Home ===== -->
+<div class="page visible" id="page-home" data-page="home">
+  <div class="logo-wrap">
+    <svg class="logo-svg" viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="ds"><feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#b48c64" flood-opacity="0.13"/></filter>
+        <linearGradient id="eG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f5ede2"/><stop offset="100%" stop-color="#efe0d0"/></linearGradient>
+        <linearGradient id="sG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e8956d"/><stop offset="100%" stop-color="#b5835a"/></linearGradient>
+      </defs>
+      <rect x="42" y="82" width="176" height="116" rx="8" fill="url(#eG)" filter="url(#ds)"/>
+      <path d="M42,82 L130,148 L218,82" fill="#fdf8f3" stroke="#efe0d0" stroke-width="1.5"/>
+      <rect x="56" y="64" width="148" height="96" rx="3" fill="#fffcf5" opacity="0.75"/>
+      <line x1="76" y1="80" x2="182" y2="80" stroke="#efe0d0" stroke-width="0.8" stroke-dasharray="3,3"/>
+      <line x1="76" y1="92" x2="168" y2="92" stroke="#efe0d0" stroke-width="0.8" stroke-dasharray="3,3"/>
+      <line x1="76" y1="104" x2="172" y2="104" stroke="#efe0d0" stroke-width="0.8" stroke-dasharray="3,3"/>
+      <circle cx="130" cy="150" r="21" fill="url(#sG)" filter="url(#ds)"/>
+      <circle cx="130" cy="150" r="14" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="1.5"/>
+      <path d="M124,145 L130,141 L136,145 L136,156 L124,156 Z" fill="rgba(255,255,255,0.35)"/>
+      <circle cx="130" cy="149" r="2.8" fill="rgba(255,255,255,0.45)"/>
+      <circle cx="168" cy="148" r="2.8" fill="#f2b8c6" opacity="0.5"><animate attributeName="cy" values="148;128;148" dur="3s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.5;0.15;0.5" dur="3s" repeatCount="indefinite"/></circle>
+      <circle cx="92" cy="138" r="2" fill="#a8d4f5" opacity="0.45"><animate attributeName="cy" values="138;118;138" dur="2.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.45;0.1;0.45" dur="2.6s" repeatCount="indefinite"/></circle>
+      <circle cx="198" cy="108" r="2.2" fill="#c4a0f5" opacity="0.45"><animate attributeName="cy" values="108;88;108" dur="3.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.45;0.12;0.45" dur="3.4s" repeatCount="indefinite"/></circle>
+      <circle cx="62" cy="118" r="1.8" fill="#7ec8a4" opacity="0.4"><animate attributeName="cy" values="118;98;118" dur="2.9s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.4;0.08;0.4" dur="2.9s" repeatCount="indefinite"/></circle>
+    </svg>
+  </div>
+  <h1 class="logo-title">未来来信</h1>
+  <p class="logo-sub">写给曾经那个笨拙却勇敢的自己</p>
+  <div class="home-actions">
+    <button class="btn btn-primary btn-lg" id="btn-start">✨ 开启旅程</button>
+    <span class="home-api-link" id="btn-api">⚙️ API 设置</span>
+  </div>
+</div>
+
+<!-- Envelope expand -->
+<div id="expand-overlay"><div class="flash"></div></div>
+
+<!-- ===== Page 1: Profile ===== -->
+<div class="page" id="page-profile" data-page="profile">
+  <div class="card profile-card">
+    <h2 class="section-title">你是谁？</h2>
+    <p class="section-subtitle">这些信息将帮助我更好地理解你的故事</p>
+    <div class="input-group">
+      <label>你的昵称</label>
+      <input type="text" id="nickname" placeholder="请输入你想被称呼的名字..." maxlength="12">
+    </div>
+    <div class="input-group">
+      <label>你的性别</label>
+      <div class="gender-options" id="gender-opts">
+        <div class="gender-opt selected" data-g="male" data-p="他"><span class="ge">🧑</span><span class="gl">男性</span><span class="gp">代词：他</span></div>
+        <div class="gender-opt" data-g="female" data-p="她"><span class="ge">👩</span><span class="gl">女性</span><span class="gp">代词：她</span></div>
+        <div class="gender-opt" data-g="other" data-p="TA"><span class="ge">🌈</span><span class="gl">自定义</span><span class="gp">代词：TA</span></div>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-lg" id="btn-profile-next" style="width:100%;">继续 →</button>
+  </div>
+</div>
+
+<!-- ===== Page 2: Stages ===== -->
+<div class="page" id="page-stages" data-page="stages">
+  <h2 class="section-title">选择你想回顾的阶段</h2>
+  <p class="section-subtitle">每个阶段藏着一个未完的故事，等你来续写</p>
+  <div class="stages-grid" id="stages-grid">
+    <div class="stage-card" data-sid="0"><span class="sc">🧸</span><span class="sn">童年</span><span class="sa">6 - 12 岁</span></div>
+    <div class="stage-card" data-sid="1"><span class="sc">📖</span><span class="sn">初中</span><span class="sa">12 - 15 岁</span></div>
+    <div class="stage-card" data-sid="2"><span class="sc">🏃</span><span class="sn">高中</span><span class="sa">15 - 18 岁</span></div>
+    <div class="stage-card" data-sid="3"><span class="sc">🎓</span><span class="sn">大学</span><span class="sa">18 - 22 岁</span></div>
+  </div>
+  <div class="progress-wrap"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+  <p style="font-size:12px;color:var(--ink3);margin-top:6px;" id="prog-text">已完成 0 / 4 个阶段</p>
+</div>
+
+<!-- ===== Page 3: Theme (REDESIGNED - per-theme keywords) ===== -->
+<div class="page" id="page-theme" data-page="theme">
+  <div class="theme-container">
+    <div class="th-header"><span class="th-icon" id="th-icon">🧸</span><h2 class="th-title" id="th-title">童年</h2></div>
+    <p class="section-subtitle" style="margin-bottom:8px;">选择1-3个主题，依次为每个主题输入关键词</p>
+
+    <!-- Step 1: Select themes -->
+    <div class="theme-grid" id="th-grid"></div>
+
+    <!-- Queue summary -->
+    <div class="theme-queue-summary" id="th-queue-summary"></div>
+
+    <!-- Step 2: Per-theme keyword input (shown when themes selected) -->
+    <div id="th-kw-panel" style="display:none;">
+      <div class="th-current-theme" id="th-cur-theme-lbl"></div>
+      <div class="kw-section">
+        <span class="kw-label">💭 为这个主题添加记忆关键词（点击或输入）</span>
+        <div class="quick-kw" id="quick-kw"></div>
+        <div class="kw-input-row"><input type="text" id="kw-input" placeholder="输入关键词，回车添加…" maxlength="18"></div>
+        <div class="kw-tags" id="kw-tags"></div>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:center; margin-top:8px;">
+        <button class="btn btn-sm btn-mint" id="btn-kw-confirm">✅ 确认，下一主题</button>
+      </div>
+    </div>
+
+    <div class="theme-acts">
+      <button class="btn btn-outline btn-sm" id="btn-th-back">← 返回</button>
+      <button class="btn btn-primary btn-lg" id="btn-th-next" style="display:none;">🎬 开始生成剧本</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Page 4: Theme Transition ===== -->
+<div class="page" id="page-theme-transition" data-page="theme-transition">
+  <div style="text-align:center; max-width:420px;">
+    <div style="font-size:48px; margin-bottom:16px;" id="tt-icon"></div>
+    <h2 style="font-family:var(--font-serif); font-size:22px; color:var(--ink); margin-bottom:8px;" id="tt-title"></h2>
+    <p style="font-size:14px; color:var(--ink2); margin-bottom:20px; line-height:1.7;" id="tt-desc"></p>
+    <button class="btn btn-primary btn-lg" id="btn-tt-next">✨ 进入主题</button>
+  </div>
+</div>
+
+<!-- ===== Page 5: Story ===== -->
+<div class="page" id="page-story" data-page="story">
+  <div class="story-wrap">
+    <div class="story-theme-badge" id="story-theme-badge"></div>
+    <div class="story-prog" id="story-prog"></div>
+    <div class="scene-card">
+      <div class="scene-label" id="scene-lbl">场景 1 / 4</div>
+      <div class="scene-text" id="scene-txt"></div>
+    </div>
+    <div class="choices" id="choices-box"></div>
+  </div>
+</div>
+
+<!-- ===== Page 6: Letter (reused: theme letter / stage letter) ===== -->
+<div class="page" id="page-letter" data-page="letter">
+  <h2 class="section-title" id="ltr-page-title">💌 你有一封来信</h2>
+  <p class="section-subtitle" id="ltr-label"></p>
+  <div class="ltr-envelope" id="ltr-env">
+    <div class="env-flap"></div><div class="env-body"></div><div class="env-seal">💌</div>
+    <span class="ltr-hint">点击信封开启</span>
+  </div>
+  <div class="ltr-content" id="ltr-content">
+    <div class="ltr-paper">
+      <div class="ltr-dear" id="ltr-dear"></div>
+      <div class="ltr-body" id="ltr-body"></div>
+      <div class="ltr-sig" id="ltr-sig"></div>
+      <div class="ltr-ps" id="ltr-ps"></div>
+      <div class="ltr-stamp">📮</div>
+    </div>
+  </div>
+  <div class="ltr-nav" id="ltr-nav">
+    <div class="ltr-nav-row">
+      <button class="btn btn-outline" id="btn-ltr-back">返回阶段选择</button>
+      <button class="btn btn-primary" id="btn-ltr-next" style="display:none;">进入下一主题 →</button>
+      <button class="btn btn-primary" id="btn-ltr-final" style="display:none;">查看终极来信 🌟</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Page 7: Final ===== -->
+<div class="page" id="page-final" data-page="final">
+  <div class="fin-banner"><div class="fin-stars">✨🌟✨</div><h2 class="fin-title">致 · 走过四季的你</h2></div>
+  <div class="growth-wrap" id="growth-wrap"></div>
+  <p class="section-subtitle" style="margin-bottom:6px;">你有一封终极来信</p>
+  <div class="ltr-envelope" id="fin-env">
+    <div class="env-flap"></div><div class="env-body"></div><div class="env-seal">💌</div>
+  </div>
+  <div class="ltr-content" id="fin-content">
+    <div style="background:var(--card);border-radius:var(--radius);padding:32px 24px;box-shadow:0 4px 28px var(--card-shadow);font-family:var(--font-serif);">
+      <div class="ltr-dear" id="fin-dear"></div>
+      <div class="ltr-body" id="fin-body"></div>
+      <div class="ltr-sig" id="fin-sig"></div>
+      <div class="ltr-ps" id="fin-ps"></div>
+    </div>
+  </div>
+  <div style="text-align:center;padding:20px 0 36px;">
+    <button class="btn btn-primary btn-lg" id="btn-restart">🔄 重新开始旅程</button>
+  </div>
+</div>
+
+<!-- ===== Page 8: Settings ===== -->
+<div class="page" id="page-settings" data-page="settings">
+  <div class="card set-card">
+    <h3>⚙️ API 设置</h3>
+    <div class="api-st no" id="api-st">⚠️ 未配置 API Key（将使用预设剧本）</div>
+    <div class="set-inp"><label>DeepSeek API Key</label><input type="password" id="api-key" placeholder="sk-..."></div>
+    <div class="set-inp"><label>API 地址（可选）</label><input type="text" id="api-url" value="https://api.deepseek.com/v1/chat/completions"></div>
+    <button class="btn btn-primary" id="btn-save-api" style="width:100%;">💾 保存设置</button>
+    <button class="btn btn-text" id="btn-back-home" style="width:100%;margin-top:10px;">← 返回首页</button>
+  </div>
+</div>
+
+<script>
+/* ================================================================
+   STATE (REDESIGNED - per-theme tracking)
+   ================================================================ */
+const STAGES = [
+  { id:0, name:'童年', age:'6-12岁', icon:'🧸',
+    themes:['被同学嘲笑','父母吵架','考试焦虑','被老师批评','转学搬家','丢失心爱之物','说谎被揭穿','不被父母理解'],
+    kw:['孤独','害怕','哭泣','被忽略','笨拙','渺小','逃避','无助'] },
+  { id:1, name:'初中', age:'12-15岁', icon:'📖',
+    themes:['被孤立/霸凌','暗恋无果','成绩下滑','与父母冷战','外貌焦虑','被朋友背叛','叛逆迷茫','师生冲突'],
+    kw:['自卑','委屈','愤怒','不想上学','镜子','秘密','疏远','沉默'] },
+  { id:2, name:'高中', age:'15-18岁', icon:'🏃',
+    themes:['高考压力','暗恋/失恋','竞赛失利','与好友决裂','父母期待压垮','未来迷茫','熬夜焦虑','自我怀疑'],
+    kw:['压力','崩溃','不配','追赶','失眠','麻木','比较','灰色'] },
+  { id:3, name:'大学', age:'18-22岁', icon:'🎓',
+    themes:['选错专业','社交恐惧','失恋创伤','面试失败','室友矛盾','经济压力','身份焦虑','怀疑人生意义'],
+    kw:['迷茫','孤独','格格不入','后悔','贫穷','虚度','羡慕','害怕未来'] }
+];
+
+const S = {
+  name:'', gender:'male', pronoun:'他',
+  apiKey: localStorage.getItem('wl_k')||'',
+  apiUrl: localStorage.getItem('wl_u')||'https://api.deepseek.com/v1/chat/completions',
+  done: {},            // {stageId: {themeQueue:[{theme,kws,hist,letter}], stageLetter}}
+  stage: 0,            // current stage
+  // Theme queue (per stage)
+  themeQueue: [],      // [{theme:'被孤立', kws:['孤独','害怕']}, ...]
+  themeIdx: -1,        // current theme index (-1 = not started)
+  // Current story state
+  story: null,         // {scenes:[], idx:0}
+  hist: [],            // current choices
+};
+
+/* ================================================================
+   Page Router
+   ================================================================ */
+let curPage = 'home';
+
+function goPage(to) {
+  if (to === curPage) return;
+  const old = document.getElementById('page-' + curPage);
+  const nw  = document.getElementById('page-' + to);
+  if (!old || !nw) return;
+  old.classList.remove('visible');
+  old.classList.add('slide-out');
+  nw.classList.remove('visible','slide-out');
+  nw.scrollTop = 0;
+  requestAnimationFrame(() => { nw.classList.add('visible'); });
+  setTimeout(() => { old.classList.remove('slide-out'); }, 450);
+  curPage = to;
+  onEnter(to);
+}
+
+function onEnter(page) {
+  if (page==='stages') renderStages();
+  if (page==='theme')  renderTheme();
+  if (page==='settings') fillSettings();
+}
+
+/* ================================================================
+   Home
+   ================================================================ */
+document.getElementById('btn-start').addEventListener('click', () => {
+  const ov = document.getElementById('expand-overlay');
+  ov.classList.add('active');
+  setTimeout(() => { ov.classList.remove('active'); goPage('profile'); }, 750);
+});
+document.getElementById('btn-api').addEventListener('click', () => goPage('settings'));
+
+/* ================================================================
+   Profile
+   ================================================================ */
+document.getElementById('gender-opts').addEventListener('click', e => {
+  const d = e.target.closest('.gender-opt'); if (!d) return;
+  document.querySelectorAll('.gender-opt').forEach(x=>x.classList.remove('selected'));
+  d.classList.add('selected');
+  S.gender = d.dataset.g; S.pronoun = d.dataset.p;
+});
+document.getElementById('btn-profile-next').addEventListener('click', () => {
+  const n = document.getElementById('nickname').value.trim();
+  if (!n) { alert('请输入昵称'); return; }
+  S.name = n;
+  goPage('stages');
+});
+
+/* ================================================================
+   Stages
+   ================================================================ */
+function renderStages() {
+  const d = Object.keys(S.done).length;
+  document.getElementById('prog-fill').style.width = (d/4*100)+'%';
+  document.getElementById('prog-text').textContent = `已完成 ${d} / 4 个阶段`;
+  document.querySelectorAll('.stage-card').forEach(c => {
+    const s = parseInt(c.dataset.sid);
+    c.classList.toggle('done', !!S.done[s]);
+    const dl = c.querySelector('.sdl');
+    if (dl) dl.remove();
+    if (S.done[s]) {
+      const lb = document.createElement('div');
+      lb.className = 'sdl'; lb.textContent = '已完成 ✓';
+      c.appendChild(lb);
+    }
+  });
+}
+document.getElementById('stages-grid').addEventListener('click', e => {
+  const c = e.target.closest('.stage-card'); if (!c) return;
+  const sid = parseInt(c.dataset.sid);
+  if (S.done[sid]) { if (!confirm(`${STAGES[sid].name}阶段已完成，要重新体验吗？`)) return; delete S.done[sid]; }
+  S.stage = sid; S.themeQueue = []; S.themeIdx = -1; S.story = null; S.hist = [];
+  goPage('theme');
+});
+
+/* ================================================================
+   Theme Selection (REDESIGNED - queue-based, per-theme keywords)
+   ================================================================ */
+let thEditingIdx = -1; // which theme index in queue is being edited for keywords
+
+function renderTheme() {
+  const st = STAGES[S.stage];
+  document.getElementById('th-icon').textContent = st.icon;
+  document.getElementById('th-title').textContent = st.name;
+  // Reset editing state
+  thEditingIdx = -1;
+  S.themeQueue = [];
+  // Theme chips
+  const g = document.getElementById('th-grid');
+  g.innerHTML = st.themes.map(t => `<div class="tchip" data-t="${t}">${t}</div>`).join('');
+  // Quick keywords
+  const q = document.getElementById('quick-kw');
+  q.innerHTML = st.kw.map(k => `<span class="tag qkw" data-k="${k}">${k}</span>`).join('');
+  // Hide kw panel + generate button
+  document.getElementById('th-kw-panel').style.display = 'none';
+  document.getElementById('btn-th-next').style.display = 'none';
+  document.getElementById('kw-input').value = '';
+  document.getElementById('kw-tags').innerHTML = '';
+  renderQueueSummary();
+}
+
+function renderQueueSummary() {
+  const box = document.getElementById('th-queue-summary');
+  if (S.themeQueue.length === 0) {
+    box.innerHTML = '<div style="text-align:center;font-size:13px;color:var(--ink3);padding:8px;">点击上方主题卡片添加到队列（1-3个）</div>';
+    return;
+  }
+  box.innerHTML = S.themeQueue.map((tq,i) => `
+    <div class="tqs-item">
+      <div class="tqs-num">${i+1}</div>
+      <div class="tqs-name">${tq.theme}</div>
+      <div class="tqs-kws">${tq.kws.length ? tq.kws.join(' / ') : '待填写关键词...'}</div>
+      <span class="tqs-remove" data-tqi="${i}" title="移除">✕</span>
+    </div>
+  `).join('');
+}
+
+// Toggle theme in queue
+document.getElementById('th-grid').addEventListener('click', e => {
+  const d = e.target.closest('.tchip'); if (!d) return;
+  const t = d.dataset.t;
+  // Check if already in queue
+  const existIdx = S.themeQueue.findIndex(x => x.theme === t);
+  if (existIdx >= 0) {
+    // Remove from queue
+    S.themeQueue.splice(existIdx, 1);
+    d.classList.remove('selected','queued');
+    d.removeAttribute('data-idx');
+  } else {
+    if (S.themeQueue.length >= 3) { alert('最多选择3个主题'); return; }
+    S.themeQueue.push({ theme: t, kws: [] });
+    d.classList.add('selected');
+  }
+  // Refresh chip states
+  updateThemeChipStates();
+  // Show/hide keyword panel
+  updateKwPanel();
+  renderQueueSummary();
+
+  // If exactly 1 theme and all have keywords, show generate button
+  checkGenerateReady();
+});
+
+function updateThemeChipStates() {
+  document.querySelectorAll('#th-grid .tchip').forEach(d => {
+    const t = d.dataset.t;
+    const idx = S.themeQueue.findIndex(x => x.theme === t);
+    d.classList.remove('selected','queued');
+    d.removeAttribute('data-idx');
+    if (idx >= 0) {
+      if (S.themeQueue[idx].kws.length > 0) {
+        d.classList.add('queued');
+        d.setAttribute('data-idx', (idx+1).toString());
+      } else {
+        d.classList.add('selected');
+      }
+    }
+  });
+}
+
+function updateKwPanel() {
+  const panel = document.getElementById('th-kw-panel');
+  if (S.themeQueue.length === 0) {
+    panel.style.display = 'none';
+    return;
+  }
+  // Find first theme without keywords
+  const idx = S.themeQueue.findIndex(x => x.kws.length === 0);
+  thEditingIdx = idx >= 0 ? idx : -1;
+  if (thEditingIdx >= 0) {
+    panel.style.display = 'block';
+    document.getElementById('th-cur-theme-lbl').textContent = `📝 为主题「${S.themeQueue[thEditingIdx].theme}」添加关键词`;
+    document.getElementById('kw-tags').innerHTML = '';
+    document.getElementById('kw-input').value = '';
+    document.getElementById('btn-kw-confirm').style.display = 'inline-flex';
+  } else {
+    panel.style.display = 'none';
+    checkGenerateReady();
+  }
+}
+
+function checkGenerateReady() {
+  const btn = document.getElementById('btn-th-next');
+  if (S.themeQueue.length > 0 && S.themeQueue.every(x => x.kws.length > 0)) {
+    btn.style.display = 'inline-flex';
+    document.getElementById('th-kw-panel').style.display = 'none';
+  } else {
+    btn.style.display = 'none';
+    if (thEditingIdx < 0 && S.themeQueue.length > 0 && S.themeQueue.some(x => x.kws.length === 0)) {
+      updateKwPanel(); // reinstate panel if some themes lack keywords
+    }
+  }
+}
+
+// Quick keyword click
+document.getElementById('quick-kw').addEventListener('click', e => {
+  const d = e.target.closest('.qkw'); if (!d) return;
+  if (thEditingIdx < 0 || thEditingIdx >= S.themeQueue.length) return;
+  const kw = d.dataset.k;
+  const tq = S.themeQueue[thEditingIdx];
+  if (!tq.kws.includes(kw) && tq.kws.length < 6) {
+    tq.kws.push(kw);
+    renderCurKwTags();
+    updateThemeChipStates();
+    renderQueueSummary();
+  }
+});
+
+// Custom keyword input
+document.getElementById('kw-input').addEventListener('keydown', function(e) {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  if (thEditingIdx < 0 || thEditingIdx >= S.themeQueue.length) return;
+  const v = this.value.trim();
+  if (v) {
+    const tq = S.themeQueue[thEditingIdx];
+    if (!tq.kws.includes(v) && tq.kws.length < 6) {
+      tq.kws.push(v);
+      renderCurKwTags();
+      updateThemeChipStates();
+      renderQueueSummary();
+    }
+  }
+  this.value = '';
+});
+
+function renderCurKwTags() {
+  if (thEditingIdx < 0) return;
+  const kws = S.themeQueue[thEditingIdx].kws;
+  document.getElementById('kw-tags').innerHTML = kws.map(k =>
+    `<span class="tag selected">${k}<span class="tag-del" data-k="${k}">×</span></span>`
+  ).join('');
+}
+
+document.getElementById('kw-tags').addEventListener('click', e => {
+  const d = e.target.closest('.tag-del'); if (!d) return;
+  if (thEditingIdx < 0) return;
+  const k = d.dataset.k;
+  S.themeQueue[thEditingIdx].kws = S.themeQueue[thEditingIdx].kws.filter(x => x !== k);
+  renderCurKwTags();
+  updateThemeChipStates();
+  renderQueueSummary();
+});
+
+// Confirm keyword → next theme
+document.getElementById('btn-kw-confirm').addEventListener('click', () => {
+  if (thEditingIdx < 0) return;
+  const tq = S.themeQueue[thEditingIdx];
+  if (tq.kws.length === 0) { alert('请至少添加1个关键词'); return; }
+  // Move to next theme without keywords
+  const nextIdx = S.themeQueue.findIndex((x, i) => i > thEditingIdx && x.kws.length === 0);
+  thEditingIdx = nextIdx;
+  if (thEditingIdx >= 0) {
+    document.getElementById('th-cur-theme-lbl').textContent = `📝 为主题「${S.themeQueue[thEditingIdx].theme}」添加关键词`;
+    document.getElementById('kw-tags').innerHTML = '';
+    document.getElementById('kw-input').value = '';
+  } else {
+    // All themes have keywords
+    document.getElementById('th-kw-panel').style.display = 'none';
+    checkGenerateReady();
+  }
+  updateThemeChipStates();
+  renderQueueSummary();
+});
+
+// Queue item remove
+document.getElementById('th-queue-summary').addEventListener('click', e => {
+  const d = e.target.closest('.tqs-remove'); if (!d) return;
+  const idx = parseInt(d.dataset.tqi);
+  S.themeQueue.splice(idx, 1);
+  thEditingIdx = -1;
+  updateThemeChipStates();
+  renderQueueSummary();
+  updateKwPanel();
+  checkGenerateReady();
+});
+
+// Back
+document.getElementById('btn-th-back').addEventListener('click', () => goPage('stages'));
+
+// Generate all stories (START)
+document.getElementById('btn-th-next').addEventListener('click', () => {
+  if (S.themeQueue.length === 0) { alert('请至少选择1个主题'); return; }
+  if (!S.themeQueue.every(x => x.kws.length > 0)) { alert('请为所有主题填写关键词'); return; }
+  // Start from first theme
+  S.themeIdx = 0;
+  startThemeStory();
+});
+
+/* ================================================================
+   Story Engine (per-theme)
+   ================================================================ */
+async function startThemeStory() {
+  if (S.themeIdx >= S.themeQueue.length) {
+    // All themes done → generate stage letter
+    generateStageLetter();
+    return;
+  }
+  const tq = S.themeQueue[S.themeIdx];
+  // Show transition page
+  showThemeTransition(tq);
+}
+
+function showThemeTransition(tq) {
+  document.getElementById('tt-icon').textContent = STAGES[S.stage].icon;
+  document.getElementById('tt-title').textContent = `主题 ${S.themeIdx+1}：${tq.theme}`;
+  document.getElementById('tt-desc').textContent = `关键词：${tq.kws.join('、')}\n\n准备好进入这个记忆了吗？`;
+  goPage('theme-transition');
+}
+
+document.getElementById('btn-tt-next').addEventListener('click', () => {
+  generateStoryForCurrentTheme();
+});
+
+async function generateStoryForCurrentTheme() {
+  showLoad('剧本正在生成中…');
+  const st = STAGES[S.stage];
+  const tq = S.themeQueue[S.themeIdx];
+  const sys = `你是为"未来来信"写剧本的作家，有心理学背景。
+用户昵称：${S.name}，代词：${S.pronoun}，阶段：${st.name}（${st.age}）。
+当前主题：${tq.theme}（注意：只围绕这一个主题展开，不要混合其他主题）。
+相关记忆关键词：${tq.kws.join('、')}。
+
+要求：生成4个连贯场景，聚焦"${tq.theme}"这一主题：
+- 开场：建立与该主题相关的情境（让用户感到身临其境）
+- 转折：引入矛盾/痛苦/困境（让情绪积累）
+- 高潮：关键选择时刻（让用户感受到内心的拉扯）
+- 结局：情感的释放与释怀（带来治愈感）
+
+每个场景包含"text"(150-220字，以"你"为视角叙述)和"choices"(3个选项，各20-40字)。
+输出JSON：{"scenes":[{"text":"...","choices":[{"text":"A"},{"text":"B"},{"text":"C"}]},...]}（共4个场景）`;
+
+  try {
+    const r = await callAI(sys, `为${S.name}在${st.name}阶段生成「${tq.theme}」主题剧本，关键词：${tq.kws.join('、')}`);
+    let j; try { j = JSON.parse(r); } catch { j = JSON.parse(r.match(/\{[\s\S]*\}/)?.[0]||'{}'); }
+    if (!j.scenes || j.scenes.length < 4) throw 0;
+    S.story = { scenes: j.scenes, idx: 0 }; S.hist = [];
+    hideLoad();
+    document.getElementById('story-theme-badge').textContent = `🌟 ${tq.theme}`;
+    goPage('story');
+    renderScene();
+  } catch(e) {
+    console.warn(e);
+    hideLoad();
+    useFallback();
+    document.getElementById('story-theme-badge').textContent = `🌟 ${tq.theme}`;
+    goPage('story');
+    renderScene();
+  }
+}
+
+function useFallback() {
+  const st = STAGES[S.stage];
+  const tq = S.themeQueue[S.themeIdx];
+  S.story = {
+    scenes: [
+      { text:`那是${st.name}时关于「${tq.theme}」的记忆。${S.name}，你大概还记得吧——那些片段像旧照片一样泛黄，但每次翻出来看，心里还是会被什么轻轻碰一下。关于"${tq.kws[0]||'过去'}"的感觉，一直藏在很深的地方。`,
+        choices:[{text:'试着面对那些被藏起来的情绪'},{text:'先深呼吸，告诉自己已经过去了'},{text:'找一个安静的地方，好好回忆一下'}] },
+      { text:`日子一天天过去，「${tq.theme}」带来的感受没有消失，像潮水一样偶尔涌来。你开始怀疑自己是不是哪里不够好？但其实，你已经比想象中坚强太多了。`,
+        choices:[{text:'鼓起勇气重新审视那段经历'},{text:'先暂时放下，给自己一点空间'},{text:'写一封信给当时的自己'}] },
+      { text:`关于「${tq.theme}」的这一刻，你站在一个十字路口。心里有个声音说"别怕"，另一个却在犹豫。但无论选哪条路，你都已经走到了这里——这本身就值得被看见。`,
+        choices:[{text:'选择勇敢面对，哪怕不确定结果'},{text:'选择与自己和解，接受不完美'},{text:'选择向前走，告别过去的重量'}] },
+      { text:`后来你才慢慢明白——关于「${tq.theme}」的那些经历，原来都是成长的印记。时间没有抹去一切，但它教会了你如何温柔地对待那个曾经受过伤的自己。`,
+        choices:[{text:'谢谢你一直坚持到现在'},{text:'原谅那个不够完美的自己'},{text:'带着这份成长，轻轻向前走'}] }
+    ],
+    idx: 0
+  };
+  S.hist = [];
+}
+
+function renderScene() {
+  const st = S.story;
+  if (!st) return;
+  const sc = st.scenes[st.idx];
+  const total = st.scenes.length;
+  document.getElementById('story-prog').innerHTML = Array.from({length:total},(_,i)=>
+    `<div class="sdot${i<st.idx?' done':''}${i===st.idx?' now':''}"></div>`
+  ).join('');
+  document.getElementById('scene-lbl').textContent = `场景 ${st.idx+1} / ${total}`;
+  document.getElementById('scene-txt').textContent = sc.text;
+  const box = document.getElementById('choices-box');
+  const icons = st.idx < total-1 ? ['🌱','🍂','🌟'] : ['💛','🕊️','🌈'];
+  box.innerHTML = sc.choices.map((c,i)=>`<button class="ch-btn fade-in-up" data-ci="${i}" style="animation-delay:${i*0.1}s"><span class="ch-icon">${icons[i]}</span>${c.text}</button>`).join('');
+  document.getElementById('page-story').scrollTop = 0;
+}
+
+document.getElementById('choices-box').addEventListener('click', e => {
+  const b = e.target.closest('.ch-btn'); if (!b) return;
+  const ci = parseInt(b.dataset.ci);
+  const sc = S.story.scenes[S.story.idx];
+  S.hist.push({ si:S.story.idx, ci, ct:sc.choices[ci].text, st:sc.text });
+  S.story.idx++;
+  if (S.story.idx >= S.story.scenes.length) {
+    // Story done → generate theme letter
+    generateThemeLetter();
+  } else {
+    renderScene();
+  }
+});
+
+/* ================================================================
+   Theme Letter (generated after each theme's story)
+   ================================================================ */
+async function generateThemeLetter() {
+  showLoad('来信书写中…');
+  const st = STAGES[S.stage];
+  const tq = S.themeQueue[S.themeIdx];
+  const sum = S.hist.map(h=>`场景${h.si+1}：选了"${h.ct}"`).join('；');
+  const sys = `你是「未来的${S.name}」，穿越回${st.name}时期。这一次，你只写给那个与「${tq.theme}」相关的自己。
+
+请围绕这个主题写一封治愈回信，温柔地肯定${S.pronoun}当时的选择和感受。提到那些关键词（${tq.kws.join('、')}）所代表的具体记忆。让${S.pronoun}知道：关于「${tq.theme}」的那些经历，如今回头看，已经不再是负担。
+
+格式：以"亲爱的${S.name}："开头，正文250-350字，结尾"—— 未来的你"。附P.S.（<25字）。输出纯文本。`;
+  try {
+    const r = await callAI(sys, `为${S.name}在${st.name}阶段写「${tq.theme}」主题回信，选择：${sum}`);
+    hideLoad();
+    // Save theme result
+    saveThemeResult(r);
+    showLetter(r, 'theme');
+  } catch(e) {
+    hideLoad();
+    const fb = themeFallbackLetter();
+    saveThemeResult(fb);
+    showLetter(fb, 'theme');
+  }
+}
+
+function themeFallbackLetter() {
+  const tq = S.themeQueue[S.themeIdx];
+  return `亲爱的${S.name}：
+
+关于「${tq.theme}」这个主题——我想告诉你，现在回头看，那些都只是成长路上的一小段。
+
+我记得那时候关于"${tq.kws[0]||'过去'}"的感受有多真实、多沉重。但你看，你已经走过来了。那些曾经让你难过、让你躲起来偷偷哭的时刻，今天变成了你能理解他人、能共情、能温柔以待的力量。
+
+所以不要责怪那个笨拙的自己。TA只是还在学着长大。
+
+—— 未来的你
+
+P.S. 回头看看，其实你已经做得够好了。`;
+}
+
+function saveThemeResult(letter) {
+  // Accumulate theme results on the current themeQueue entry
+  S.themeQueue[S.themeIdx].hist = [...S.hist];
+  S.themeQueue[S.themeIdx].letter = letter;
+}
+
+/* ================================================================
+   Stage Letter (generated after all themes in a stage)
+   ================================================================ */
+async function generateStageLetter() {
+  showLoad('阶段总结信书写中…');
+  const st = STAGES[S.stage];
+  const summary = S.themeQueue.map(tq =>
+    `主题「${tq.theme}」：关键词 ${tq.kws.join('、')}`
+  ).join('\n');
+
+  const sys = `你是「未来的${S.name}」，穿越回${st.name}时期。
+${S.pronoun}在这个阶段经历了以下主题：${S.themeQueue.map(tq=>tq.theme).join('、')}。
+
+请写一封阶段总结信，串联这些主题的共同影响，点出${S.pronoun}在这个阶段的成长。
+风格温暖、有具体的画面感，正文280-380字。
+
+格式：以"亲爱的${S.name}："开头，结尾"—— 走过${st.name}的你"。附P.S.（<30字）。输出纯文本。`;
+  try {
+    const r = await callAI(sys, `为${S.name}写${st.name}阶段总结回信：${summary}`);
+    hideLoad();
+    // Save stage to done
+    saveStageDone(r);
+    showLetter(r, 'stage');
+  } catch(e) {
+    hideLoad();
+    const fb = stageFallbackLetter();
+    saveStageDone(fb);
+    showLetter(fb, 'stage');
+  }
+}
+
+function stageFallbackLetter() {
+  const st = STAGES[S.stage];
+  return `亲爱的${S.name}：
+
+${st.name}——这个名字一说出来，就有很多画面涌上心头。${S.themeQueue.map(tq=>`关于「${tq.theme}」的那些日子`).join('，')}……这些经历单独看起来像是散落的碎片，但拼在一起，就成了你独一无二的成长拼图。
+
+你已经走过了${st.name}。那个阶段的你或许磕磕绊绊，但每一步都是你亲自走出来的。现在的你回头看，会发现自己其实比自己以为的要勇敢得多。
+
+—— 走过${st.name}的你
+
+P.S. 那些深浅不一的脚印，都是你独一无二的形状。`;
+}
+
+function saveStageDone(stageLetter) {
+  S.done[S.stage] = {
+    icon: STAGES[S.stage].icon,
+    name: STAGES[S.stage].name,
+    themeQueue: S.themeQueue.map(tq => ({
+      theme: tq.theme,
+      kws: [...tq.kws],
+      hist: [...(tq.hist||[])],
+      letter: tq.letter
+    })),
+    stageLetter
+  };
+}
+
+/* ================================================================
+   Letter Display (reused for theme / stage letters)
+   ================================================================ */
+let currentLetterMode = 'theme'; // 'theme' | 'stage'
+
+function showLetter(content, mode) {
+  currentLetterMode = mode;
+  // Parse
+  let dear='', body='', sig='', ps='';
+  const lines = content.split('\n');
+  let inBody=false, inPS=false;
+  for (const l of lines) {
+    const t = l.trim(); if (!t) continue;
+    if (t.startsWith('亲爱的')||t.startsWith('Dear')) { dear=t; inBody=true; continue; }
+    if (t.startsWith('——')||t.startsWith('--')||t.includes('未来的你')||t.includes('走过')) { sig=t; continue; }
+    if (t.startsWith('P.S.')||t.includes('P.S.')) { ps=t; inPS=true; continue; }
+    if (inBody && !inPS) body += (body?'\n':'')+t;
+  }
+  if (!dear) dear = `亲爱的${S.name}：`;
+  if (!body) body = content.replace(dear,'').replace(sig||'','').replace(ps||'','').trim();
+  if (!sig) sig = mode==='stage' ? `—— 走过${STAGES[S.stage].name}的你` : '—— 未来的你';
+
+  document.getElementById('ltr-dear').textContent = dear;
+  document.getElementById('ltr-body').textContent = body;
+  document.getElementById('ltr-sig').textContent = sig;
+  document.getElementById('ltr-ps').textContent = ps||'';
+
+  // Page title
+  if (mode === 'theme') {
+    const tq = S.themeQueue[S.themeIdx];
+    document.getElementById('ltr-page-title').textContent = `💌 「${tq.theme}」· 来信`;
+    document.getElementById('ltr-label').textContent = `${STAGES[S.stage].name} · 主题 ${S.themeIdx+1}/${S.themeQueue.length}`;
+  } else {
+    document.getElementById('ltr-page-title').textContent = `💌 ${STAGES[S.stage].name} · 阶段来信`;
+    document.getElementById('ltr-label').textContent = `已完成 ${S.themeQueue.length} 个主题`;
+  }
+
+  // Nav buttons
+  const btnNext = document.getElementById('btn-ltr-next');
+  const btnFinal = document.getElementById('btn-ltr-final');
+  const btnBack = document.getElementById('btn-ltr-back');
+
+  if (mode === 'theme') {
+    // If more themes, show "next theme"
+    if (S.themeIdx + 1 < S.themeQueue.length) {
+      btnNext.style.display = 'inline-flex';
+      btnNext.textContent = `进入下一个主题 →`;
+      btnBack.style.display = 'none';
+      btnFinal.style.display = 'none';
+    } else {
+      // All themes done → go to stage letter (auto or button)
+      btnNext.style.display = 'none';
+      btnBack.style.display = 'inline-flex';
+      btnBack.textContent = '查看阶段总结信 →';
+      btnFinal.style.display = 'none';
+    }
+  } else {
+    // Stage letter
+    const allDone = Object.keys(S.done).length >= 4;
+    btnFinal.style.display = allDone ? 'inline-flex' : 'none';
+    btnNext.style.display = 'none';
+    btnBack.style.display = 'inline-flex';
+    btnBack.textContent = '← 继续下一阶段';
+  }
+
+  goPage('letter');
+  // Animate envelope
+  const env = document.getElementById('ltr-env');
+  const cont = document.getElementById('ltr-content');
+  env.classList.remove('open');
+  cont.classList.remove('show');
+  setTimeout(()=>{ env.classList.add('open'); setTimeout(()=>cont.classList.add('show'), 650); }, 700);
+}
+
+document.getElementById('ltr-env').addEventListener('click', function() {
+  if (!this.classList.contains('open')) {
+    this.classList.add('open');
+    setTimeout(()=>document.getElementById('ltr-content').classList.add('show'), 650);
+  }
+});
+
+// Next theme button
+document.getElementById('btn-ltr-next').addEventListener('click', () => {
+  S.themeIdx++;
+  startThemeStory();
+});
+
+// Back button (varies by mode)
+document.getElementById('btn-ltr-back').addEventListener('click', () => {
+  if (currentLetterMode === 'theme') {
+    // All themes done → generate stage letter
+    generateStageLetter();
+  } else {
+    // Stage letter → go to stages or final
+    const allDone = Object.keys(S.done).length >= 4;
+    if (allDone) {
+      generateFinal();
+    } else {
+      goPage('stages');
+    }
+  }
+});
+
+// Final button
+document.getElementById('btn-ltr-final').addEventListener('click', () => generateFinal());
+
+/* ================================================================
+   Final Letter
+   ================================================================ */
+async function generateFinal() {
+  showLoad('终极来信书写中…');
+  const parts = [];
+  for (const [sid, d] of Object.entries(S.done)) {
+    parts.push(`${d.name}：${d.themeQueue.map(tq=>`「${tq.theme}」关键词${tq.kws.join('、')}`).join('；')}`);
+  }
+  const sys = `你是「未来的${S.name}」，给穿越了童年/初中/高中/大学四个阶段的自己写终极治愈回信。
+回顾每一个阶段的关键主题，串联成长变化，让${S.pronoun}感到所有经历都是值得的、都有意义。
+正文400-600字，温柔有力。开头"亲爱的${S.name}："，结尾"—— 走过四季的你"。P.S.温暖。输出纯文本。`;
+  try {
+    const r = await callAI(sys, `为${S.name}写终极回信，回顾：${parts.join('\n')}`);
+    hideLoad(); showFinal(r);
+  } catch(e) { hideLoad(); showFinal(fallbackFinal()); }
+}
+
+function fallbackFinal() {
+  return `亲爱的${S.name}：
+
+今天，我想和你聊聊一段很长的旅程——从童年到大学，整整十六年。
+
+童年时，你是一个敏感的孩子。那些被嘲笑、被误解的时刻，让你学会了察言观色，也让你偶尔躲在角落里偷偷难过。但你知道吗？正是这份敏感，让你成为了一个能感知他人情绪、富有同理心的人。
+
+到了初中，世界变得复杂了一些。被孤立的日子很难熬，暗恋的小心思苦涩又甜蜜，和父母的冷战让你第一次感受到"大人也不一定都对"。你开始有了自己的秘密。
+
+高中的你，像一个绷紧的橡皮筋。高考的压力、对未来的不确定、与好友的分道扬镳——那些失眠的夜晚，你问自己：我到底在为什么而活？你坚持下来了，这就够了。
+
+大学本该是自由的，但自由有时也意味着迷茫。选错的课、失败的表白、投了无数份简历的焦虑——你在地铁上哭着给妈妈打电话，然后擦干眼泪继续面试。
+
+现在回头看这十六年，你发现了吗？那些你以为会毁掉你的事情，其实都没有。它们变成了你身上的纹路，变成了你看世界的角度。
+
+你是笨拙的，但你也是勇敢的。因为你每一次都选择了继续走下去。
+
+—— 走过四季的你
+
+P.S. 别忘了，你从来都不是一个人在走。`;
+}
+
+function showFinal(content) {
+  let dear='', body='', sig='', ps='';
+  const lines = content.split('\n');
+  let inBody=false,inPS=false;
+  for (const l of lines) {
+    const t=l.trim(); if(!t)continue;
+    if(t.startsWith('亲爱的')||t.startsWith('Dear')){dear=t;inBody=true;continue;}
+    if(t.startsWith('——')||t.startsWith('--')||t.includes('走过四季')){sig=t;continue;}
+    if(t.startsWith('P.S.')||t.includes('P.S.')){ps=t;inPS=true;continue;}
+    if(inBody&&!inPS)body+=(body?'\n':'')+t;
+  }
+  if(!dear)dear=`亲爱的${S.name}：`;
+  if(!body)body=content;
+  if(!sig)sig='—— 走过四季的你';
+
+  document.getElementById('fin-dear').textContent=dear;
+  document.getElementById('fin-body').textContent=body;
+  document.getElementById('fin-sig').textContent=sig;
+  document.getElementById('fin-ps').textContent=ps||'';
+
+  // Growth summary
+  document.getElementById('growth-wrap').innerHTML = Object.entries(S.done).map(([sid,d])=>{
+    return `<div class="gi"><span class="gi-ic">${d.icon}</span>
+    <span class="gi-stg">${d.name}</span>
+    <span class="gi-thm">${d.themeQueue.map(tq=>tq.theme).join(' / ')}</span></div>`;
+  }).join('');
+
+  goPage('final');
+  const env=document.getElementById('fin-env');
+  const cont=document.getElementById('fin-content');
+  env.classList.remove('open'); cont.classList.remove('show');
+  setTimeout(()=>{env.classList.add('open');setTimeout(()=>cont.classList.add('show'),650);},650);
+}
+
+document.getElementById('fin-env').addEventListener('click',function(){
+  if(!this.classList.contains('open')){this.classList.add('open');setTimeout(()=>document.getElementById('fin-content').classList.add('show'),650);}
+});
+document.getElementById('btn-restart').addEventListener('click',()=>{
+  S.done={}; S.stage=0; S.themeQueue=[]; S.themeIdx=-1; S.story=null; S.hist=[];
+  document.getElementById('prog-fill').style.width='0%';
+  document.getElementById('prog-text').textContent='已完成 0 / 4 个阶段';
+  goPage('home');
+});
+
+/* ================================================================
+   Settings
+   ================================================================ */
+function fillSettings() {
+  document.getElementById('api-key').value = S.apiKey;
+  document.getElementById('api-url').value = S.apiUrl;
+  updateApiSt();
+}
+function updateApiSt() {
+  const d = document.getElementById('api-st');
+  if (S.apiKey) { d.textContent='✅ API 已配置'; d.className='api-st ok'; }
+  else { d.textContent='⚠️ 未配置 API Key（将使用预设剧本）'; d.className='api-st no'; }
+}
+document.getElementById('btn-save-api').addEventListener('click',()=>{
+  S.apiKey = document.getElementById('api-key').value.trim();
+  S.apiUrl = document.getElementById('api-url').value.trim();
+  localStorage.setItem('wl_k',S.apiKey);
+  localStorage.setItem('wl_u',S.apiUrl);
+  updateApiSt();
+  alert('已保存！');
+});
+document.getElementById('btn-back-home').addEventListener('click',()=>goPage('home'));
+
+/* ================================================================
+   AI Call
+   ================================================================ */
+async function callAI(system, user) {
+  if (!S.apiKey) throw new Error('no key');
+  const c = new AbortController();
+  const t = setTimeout(()=>c.abort(), 48000);
+  try {
+    const r = await fetch(S.apiUrl, {
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':`Bearer ${S.apiKey}`},
+      body: JSON.stringify({model:'deepseek-chat',temperature:0.85,max_tokens:4096,
+        messages:[{role:'system',content:system},{role:'user',content:user}]
+      }),
+      signal:c.signal
+    });
+    clearTimeout(t);
+    if (!r.ok) throw new Error(await r.text());
+    return (await r.json()).choices[0].message.content;
+  } finally { clearTimeout(t); }
+}
+
+function showLoad(t){document.getElementById('loading-text').textContent=t||'正在生成…';document.getElementById('loading-overlay').classList.add('show');}
+function hideLoad(){document.getElementById('loading-overlay').classList.remove('show');}
+
+/* ================================================================
+   Background Particles
+   ================================================================ */
+(function(){
+  const C=document.getElementById('bg-canvas'), X=C.getContext('2d');
+  let W,H, P=[];
+  function resize(){W=C.width=innerWidth;H=C.height=innerHeight;}
+  addEventListener('resize',resize); resize();
+  const SHAPES=['🌸','🍃','✨','💫','🌿','🪷'];
+  for(let i=0;i<28;i++) P.push({x:Math.random()*W,y:Math.random()*H,s:7+Math.random()*13,spd:0.25+Math.random()*0.5,dr:(Math.random()-0.5)*0.25,op:0.12+Math.random()*0.22,sh:SHAPES[i%SHAPES.length],ro:Math.random()*6.28,rs:(Math.random()-0.5)*0.012});
+  (function draw(){
+    X.clearRect(0,0,W,H);
+    for(const p of P){
+      p.y-=p.spd; p.x+=p.dr; p.ro+=p.rs;
+      if(p.y<-20)p.y=H+20; if(p.x<-20)p.x=W+20; if(p.x>W+20)p.x=-20;
+      X.save(); X.translate(p.x,p.y); X.rotate(p.ro); X.globalAlpha=p.op;
+      X.font=p.s+'px serif'; X.fillText(p.sh,0,0); X.restore();
+    }
+    requestAnimationFrame(draw);
+  })();
+})();
+
+/* ================================================================
+   Music (Web Audio)
+   ================================================================ */
+(function(){
+  let AC=null, gain=null, curMel=null, intv=null;
+  const MELODIES = {
+    home:[262,330,392,330,294,262,294,330,392,523,440,392],
+    profile:[330,294,262,294,330,349,392,349,330,294,262,294],
+    story:[196,220,247,262,294,330,294,262,247,220,196,220],
+    letter:[392,349,330,294,262,294,330,262,294,330,349,392],
+    final:[523,494,440,392,440,494,523,587,523,494,440,392]
+  };
+  function init(){if(AC)return;AC=new(window.AudioContext||window.webkitAudioContext)();gain=AC.createGain();gain.gain.value=0.10;gain.connect(AC.destination);}
+  function playN(freq,st,dur,type){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.value=freq;g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(0.35,st+0.04);g.gain.exponentialRampToValueAtTime(0.001,st+dur);o.connect(g);g.connect(gain);o.start(st);o.stop(st+dur);}
+  function startMel(name){
+    init(); if(intv)clearInterval(intv); curMel=name;
+    const notes=MELODIES[name]||MELODIES.home; let i=0;
+    function tick(){if(i>=notes.length)i=0;playN(notes[i],AC.currentTime,1.1);if(i%3===0)playN(notes[i]*0.5,AC.currentTime,1.0,'triangle');i++;}
+    tick(); intv=setInterval(tick,1200);
+  }
+  const _oe=onEnter; onEnter=function(p){_oe(p);const M={home:'home',profile:'profile',story:'story',letter:'letter',final:'final'};if(M[p]&&M[p]!==curMel)startMel(M[p]);if(p==='stages'||p==='theme')startMel('profile');};
+  document.addEventListener('click',()=>{init();if(!curMel)startMel('home');},{once:true});
+})();
+
+console.log('%c🌿 未来来信 v3 · 逐主题叙事版 已就绪','color:#7ec8a4;font-size:14px;font-weight:bold;');
+</script>
+</body>
+</html>
